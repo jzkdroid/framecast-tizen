@@ -215,9 +215,22 @@
         });
     }
 
+    /*
+     * Since December 2026 some providers' CDNs refuse AVPlay's built-in user agent
+     * (PLAYER_ERROR_CONNECTION_FAILED on every channel) while other apps play fine.
+     * Identifying as FrameCast is accepted, so send that.
+     */
+    function userAgent() {
+        var version = '';
+        try { version = global.tizen.application.getAppInfo().version; } catch (e) { /* not on the TV */ }
+        return 'FrameCast/' + (version || '1');
+    }
+
     function avplayOpen(url, token) {
         try {
             avplay.open(url);
+            // Must be set after open() and before prepare.
+            try { avplay.setStreamingProperty('USER_AGENT', userAgent()); } catch (e) { /* older firmware */ }
             avplay.setListener({
                 onbufferingstart: function () { buffering(token); },
                 onbufferingprogress: function () {},
